@@ -95,7 +95,7 @@ cli:
   main_script: "scripts/bundle.py"
   # Invocation:
   #   python scripts/bundle.py \
-  #     --sidecar-dir <path> --output-dir <path> \
+  #     --sidecar-dir SIDECAR_DIR --output-dir OUTPUT_DIR \
   #     [--contact LO] [--notes "..."] [--format both|txt|eml] [--csv-inspect]
 
 # ------------------------------------------------------------------------------

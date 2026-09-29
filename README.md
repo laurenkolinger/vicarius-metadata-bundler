@@ -18,7 +18,7 @@ An operator runs the bundler after another module has produced artifacts and the
 
 Upstream of the bundler is any VICARIUS module that emits `.meta.json` sidecars at artifact-generation time through the platform sidecar generator at `_METADATA/sidecar/generate.py`. The `reef_point_seg` module is one such producer: it writes a point dataset CSV alongside a sidecar, which the bundler then renders. The bundler reads whatever sidecars sit in the directory the operator points it at. It does not call the upstream modules and does not require them to be running.
 
-Downstream, no VICARIUS module consumes the outputs of the bundler. The plain-text file is a human deliverable for field QA, a quick reference, or a handoff. The EML file targets external EML-consuming metadata archives. The bundler sits off the survey chain (`bag_metashape_export -> 3D_phase1 -> 3D_phase2 -> reef_point_seg`). It is a META-tagged utility that runs after artifact generation for any module. It stands outside any single survey chain.
+Downstream, no VICARIUS module consumes the outputs of the bundler. The plain-text file is a human deliverable for field QA, a quick reference, or a handoff. The EML file targets external EML-consuming metadata archives. The bundler sits off the survey chain (`3D_phase_1 -> manual_edit -> 3D_phase2 -> tagfab`). It is a META-tagged utility that runs after artifact generation for any module. It stands outside any single survey chain.
 
 ## Inputs
 
@@ -38,7 +38,7 @@ With `--csv-inspect`, the bundler also opens the data file named by `file_path` 
 
 ### Where to get a sidecar directory to point at
 
-VICARIUS modules write a `.meta.json` sidecar next to each data file they produce, through the platform generator at `_METADATA/sidecar/generate.py`. As of 2026-07-04 no such sidecar sits on this drive. The producers write the data files but do not call the generator yet, so `reef_point_seg` leaves an `all_points.csv` in each run folder with no sidecar beside it, and a search for `*.meta.json` across the drive returns nothing. Two verified routes give you a real sidecar directory to point `--sidecar-dir` at.
+VICARIUS modules write a `.meta.json` sidecar next to each data file they produce, through the platform generator at `_METADATA/sidecar/generate.py`. As of 2026-09-29 no such sidecar sits on this drive. The producers write the data files but do not call the generator yet, so `reef_point_seg` leaves an `all_points.csv` in each run folder with no sidecar beside it, and a search for `*.meta.json` across the drive returns nothing. Two verified routes give you a real sidecar directory to point `--sidecar-dir` at.
 
 Route 1 stays inside this repo and needs no other module. The helper `tests/_render_sample.py` writes a real, spec-shaped sidecar (`points.csv.meta.json`) next to a small CSV in a temporary directory, runs the bundler over it with `--format both --csv-inspect`, prints the two output paths and the rendered text bundle, then removes the temporary directory. Run it from the repo root:
 
@@ -48,7 +48,7 @@ python tests/_render_sample.py
 
 This route exercises the renderer end to end and prints the exact text layout, with no descriptor store and no other module. It removes the temporary directory it created, so the run demonstrates a bundle end to end and leaves no directory to point `--sidecar-dir` at a second time.
 
-Route 2 mints a sidecar next to a real producer output and then bundles it, which is the end-to-end run this module exists for. Copy a real data file into a working directory you own, mint the sidecar with the platform generator, then point `--sidecar-dir` at that directory:
+Route 2 mints a sidecar next to a real producer output and then bundles it, which is the end-to-end run this module exists for. Copy a real data file into a working directory you own, mint the sidecar with the platform generator, then point `--sidecar-dir` at that directory. The commands below use `/tmp/mb_example` as that working directory; the `mkdir` in step 1 is what creates it, so the path does not exist until you run these steps. Run all three steps with the bundler's own `.venv` still active (the one `bash setup_env.sh` builds; see Resume from cold): step 2 imports the platform's `dictionary_store` module, whose only third-party dependency is `pyyaml`, and that `.venv` installs `pyyaml` unconditionally, so no separate environment is needed:
 
 ```
 # 1. copy a real producer output into a working directory
@@ -64,7 +64,7 @@ cd /mnt/rip/vicarius_drive/vicarius/modules/metadata_bundler/github_repo
 python scripts/bundle.py --sidecar-dir /tmp/mb_example --output-dir /tmp/mb_example/bundle --format both
 ```
 
-The generator requires a registered descriptor. `reef_point_seg_all_points` is one, defined at `_METADATA/dictionary/datasets/reef_point_seg_all_points.yaml`, and it matches the 9 columns of `all_points.csv`. Any `all_points.csv` from a `reef_point_seg` run works in step 1. The copy under `supporting_data` in the `reef_point_seg` repo is a durable location, while the copies under `inprocess` run folders are transient test-run outputs. The generator requires the `PYTHONPATH` entry because it resolves descriptors through a `dictionary_store` module that it looks for under `vicarius_ui` at the repo root. That directory is archived, and the live descriptor store is `vicarius_ui_os`, so placing `vicarius_ui_os` on `PYTHONPATH` lets the import resolve (verified 2026-07-04). Step 3 then writes `all_points.csv.txt` and `all_points.csv.eml.xml` into `/tmp/mb_example/bundle`.
+The generator requires a registered descriptor. `reef_point_seg_all_points` is one, defined at `_METADATA/dictionary/datasets/reef_point_seg_all_points.yaml`, and it matches the 9 columns of `all_points.csv`. Any `all_points.csv` from a `reef_point_seg` run works in step 1. The copy under `supporting_data` in the `reef_point_seg` repo is a durable location, while the copies under `inprocess` run folders are transient test-run outputs. The generator requires the `PYTHONPATH` entry because it resolves descriptors through a `dictionary_store` module that it looks for under `vicarius_ui` at the repo root. That directory is archived, and the live descriptor store is `vicarius_ui_os`, so placing `vicarius_ui_os` on `PYTHONPATH` lets the import resolve (verified 2026-09-29). The interpreter that runs step 2 needs only one third-party package to satisfy that import: `dictionary_store.py` imports `yaml` (from `pyyaml`) at its own top level and nothing else beyond the standard library. The bundler's `.venv` installs `pyyaml` unconditionally (see Resume from cold), so keeping that `.venv` active from step 1 through step 3, as the commands above assume, is enough; no other interpreter or environment is required. Step 3 then writes `all_points.csv.txt` and `all_points.csv.eml.xml` into `/tmp/mb_example/bundle`.
 
 ## Parameters
 
@@ -160,12 +160,12 @@ Both `--sidecar-dir` and `--output-dir` are required NAMED arguments. The script
 
 The team archived the classic VICARIUS UI. The current UI runs on port 5090. The module homepage sits at `/modules/metadata_bundler`, where the homepage renders the parameter fields (`contact`, `notes`, `format`, `csv_inspect`) as a form.
 
-As shipped, a UI launch does not drive this module hands-free, and a plain UI run fails. Two mismatches between the runner and the script cause this, both verified against `vicarius_ui_os/runner.py` and `scripts/bundle.py`:
+As shipped, a UI launch does not drive this module hands-free, and a plain UI run fails on both launch surfaces the desktop offers. The inline form's Launch button and the "Run in terminal" window that `/mnt/rip/vicarius_drive/vicarius/_DOCS/START_HERE.md` describes both build the command line through the same function, `runner._build_argv`: `vicarius_ui_os/runner.py` calls it from `start_job`, and `vicarius_ui_os/runner_views.py` calls it from `api_run_terminal`. Both surfaces therefore fail for the same two reasons, confirmed by reading `vicarius_ui_os/runner.py`, `vicarius_ui_os/runner_views.py`, and `scripts/bundle.py`:
 
 - For a non-interactive module (this module sets no `cli.interactive`), the runner passes the input and output directories POSITIONALLY. `bundle.py` accepts no positional arguments and requires the named `--sidecar-dir` and `--output-dir`, so argparse errors before any work starts.
 - The runner expands each form parameter as `--<key>` using the raw parameter name. The runner would emit the `csv_inspect` parameter as `--csv_inspect` (underscore), which argparse rejects; the real flag is `--csv-inspect` (hyphen).
 
-`module.yaml` declares no `cli.flag_map`. Until a maintainer reconciles the runner convention and the script interface, run `scripts/bundle.py` directly with the exact named flags shown above.
+`module.yaml` declares no `cli.flag_map`, and neither launch surface offers a field for a raw or overriding argument list: the desktop form only ever produces the flags `_build_argv` builds from `sidecar_dir`, `output_dir`, and the four declared parameters. Until a maintainer reconciles the runner convention and the script interface, run `scripts/bundle.py` directly from a terminal with the exact named flags shown above.
 
 ## How it works inside
 
@@ -174,7 +174,7 @@ The entry point is `scripts/bundle.py`. The `bundle_dir` function in `bundle.py`
 `bundle_sidecar` produces the requested artifacts for one sidecar:
 
 - Text path (`--format txt` or `both`): `resolve_stats` decides the per-field statistics, then `format_text.format_sidecar_as_text` renders the string, and `write_atomic` writes `<basename>.txt`. The `format_text` module is pure standard library and does no I/O, which keeps it directly testable.
-- EML path (`--format eml` or `both`): `render_eml` prefers `regenerate_eml_from_sidecar` from `_METADATA/sidecar/generate.py`, which handles sidecar-level provenance augmentation. On any failure (the generator is missing, the import fails, or the call raises), it falls back to `generate_eml(descriptor_snapshot)` from `_METADATA/eml/generate.py` and splices in a manual `<additionalMetadata>` block carrying the schema version, job id, sidecar `generated_at`, file SHA-256, and byte count. Before it writes the file, `render_eml` parses the XML with `ElementTree.fromstring` to confirm well-formedness. A broken document fails here with a clear error and never lands on disk.
+- EML path (`--format eml` or `both`): `render_eml` prefers `regenerate_eml_from_sidecar` from `_METADATA/sidecar/generate.py`, which handles sidecar-level provenance augmentation. On any failure (the generator is missing, the import fails, or the call raises), it falls back to `generate_eml(descriptor_snapshot)` from `_METADATA/eml/generate.py` and splices in a manual `<additionalMetadata>` block carrying the schema version, job id, sidecar `generated_at`, file SHA-256, and byte count. Before it writes the file, `render_eml` parses the XML with `ElementTree.fromstring` to confirm well-formedness. A broken document fails here with a clear error and is never written to disk.
 
 `resolve_stats` follows this rule. Without `--csv-inspect`, it uses `extra.stats` from the sidecar if present, otherwise it returns nothing and the renderer omits statistics. With `--csv-inspect`, it opens the data file named by `file_path` when that file sits next to the sidecar and ends in `.csv`, reads the rows, and computes statistics against the field list in `descriptor_snapshot.schema.fields`. If the file is missing or is not a CSV, it falls back to `extra.stats`, otherwise it omits statistics.
 
@@ -186,7 +186,7 @@ The entry point is `scripts/bundle.py`. The `bundle_dir` function in `bundle.py`
 
 The bundler reads CSVs with pandas when it is installed and falls back to the standard-library `csv` module otherwise. The bundler computes numeric statistics with the standard-library `statistics` module.
 
-Runtime requirements from `module.yaml` and `setup_env.sh`: Python 3.10 or newer, no GPU, tested on Ubuntu 22.04 and Ubuntu 24.04, roughly one second per sidecar. `setup_env.sh` creates a virtual environment and installs `pyyaml`, then optionally installs `pandas`. The two bundler scripts (`bundle.py`, `format_text.py`) import only the standard library plus optional pandas; the platform EML generators that `render_eml` imports at runtime consume `pyyaml` (unverified inference from the dependency list, since the bundler scripts do not import `yaml` directly).
+Runtime requirements from `module.yaml` and `setup_env.sh`: Python 3.10 or newer, no GPU, tested on Ubuntu 22.04 and Ubuntu 24.04, roughly one second per sidecar. `setup_env.sh` creates a virtual environment and installs `pyyaml`, then optionally installs `pandas`. The two bundler scripts (`bundle.py`, `format_text.py`) import only the standard library plus optional pandas. Neither imports `yaml` directly; `pyyaml` is needed instead by `_METADATA/eml/generate.py`, one of the platform EML generators that `render_eml` loads at runtime, which imports `yaml` at its own top level.
 
 ## Gotchas and troubleshooting
 
