@@ -12,7 +12,7 @@ A sidecar is the `.meta.json` file a VICARIUS module writes next to each data ar
 
 Metadata Bundler turns each sidecar into two documents that people and archives can use. The plain-text file (`<basename>.txt`) is the primary deliverable: a monospace quick reference that states the dataset name, provenance, description, per-column summaries, coverage, license, and contact. The EML file (`<basename>.eml.xml`) is EML 2.2.0, the Ecological Metadata Language, which the bundler regenerates from the descriptor snapshot for archival and for interoperability with repositories that consume EML.
 
-An operator runs the bundler after another module has produced artifacts and the sidecars beside them, to hand off a readable summary or to assemble an archival package. The module produces derived metadata only. It does not mint a new dataset type, so `module.yaml` declares `outputs: []` on purpose. The comment in `module.yaml` records the decision (per Lauren, 2026-04-22): the bundler pins the artifacts it writes to the upstream descriptor of the sidecar and mints no separate descriptor for them.
+An operator runs the bundler after another module has produced artifacts and the sidecars beside them, to hand off a readable summary or to assemble an archival package. The module produces derived metadata only. It does not mint a new dataset type, so `module.yaml` declares `outputs: []` on purpose. The comment in `module.yaml` records the decision: the bundler pins the artifacts it writes to the upstream descriptor of the sidecar and mints no separate descriptor for them.
 
 ## Where it sits in the pipeline
 
@@ -38,7 +38,7 @@ With `--csv-inspect`, the bundler also opens the data file named by `file_path` 
 
 ### Where to get a sidecar directory to point at
 
-VICARIUS modules write a `.meta.json` sidecar next to each data file they produce, through the platform generator at `_METADATA/sidecar/generate.py`. As of 2026-09-29 no such sidecar sits on this drive. The producers write the data files but do not call the generator yet, so `reef_point_seg` leaves an `all_points.csv` in each run folder with no sidecar beside it, and a search for `*.meta.json` across the drive returns nothing. Two verified routes give you a real sidecar directory to point `--sidecar-dir` at.
+VICARIUS modules write a `.meta.json` sidecar next to each data file they produce, through the platform generator at `_METADATA/sidecar/generate.py`. As of 2026-10-29 no such sidecar sits on this drive. The producers write the data files but do not call the generator yet, so `reef_point_seg` leaves an `all_points.csv` in each run folder with no sidecar beside it, and a search for `*.meta.json` across the drive returns nothing. Two verified routes give you a real sidecar directory to point `--sidecar-dir` at.
 
 Route 1 stays inside this repo and needs no other module. The helper `tests/_render_sample.py` writes a real, spec-shaped sidecar (`points.csv.meta.json`) next to a small CSV in a temporary directory, runs the bundler over it with `--format both --csv-inspect`, prints the two output paths and the rendered text bundle, then removes the temporary directory. Run it from the repo root:
 
@@ -79,7 +79,7 @@ Two required arguments do not appear in the parameter list above: `--sidecar-dir
 
 ## Outputs and data-dictionary entries
 
-This module produces no catalogued datasets. It writes derived-metadata documents that describe existing artifacts, so no `_METADATA/dictionary/datasets/<name>.yaml` descriptor covers the outputs of the bundler, and the runner emits no EML sidecar for those outputs. `module.yaml` records this exception (`outputs: []`, per Lauren, 2026-04-22): the bundler pins the artifacts to the descriptor of the upstream sidecar and mints no separate descriptor for them.
+This module produces no catalogued datasets. It writes derived-metadata documents that describe existing artifacts, so no `_METADATA/dictionary/datasets/<name>.yaml` descriptor covers the outputs of the bundler, and the runner emits no EML sidecar for those outputs. `module.yaml` records this exception (`outputs: []`): the bundler pins the artifacts to the descriptor of the upstream sidecar and mints no separate descriptor for them.
 
 For each input sidecar, and depending on `--format`, the bundler writes into `--output-dir`:
 
