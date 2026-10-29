@@ -2,9 +2,9 @@
 
 Metadata Bundler reads a directory of VICARIUS `.meta.json` sidecar files and renders, for each one, a human-readable plain-text summary and an EML 2.2.0 XML document, for an operator preparing a readable handoff or an archival metadata package.
 
-- Tags: META | Version: 1.0.0 | Type: process | Owner: Lauren K Olinger
+- Tags: META | Version: 1.0.1 | Type: process | Owner: Lauren K Olinger
 - Repo: `vicarius/modules/metadata_bundler/github_repo` | Related studies: none
-- Status: `module.yaml` declares no status field. It sets `hidden: false`, so the module is visible. It sets version 1.0.0 and records creation on 2026-04-22.
+- Status: `module.yaml` declares no status field. It sets `hidden: false`, so the module is visible. It sets version 1.0.1 and records creation on 2026-04-22.
 
 ## What it does and why it exists
 
@@ -75,7 +75,7 @@ The generator requires a registered descriptor. `reef_point_seg_all_points` is o
 | `format` | string | `both` | Which artifacts to emit per sidecar: `txt`, `eml`, or `both`. |
 | `csv_inspect` | boolean | `false` | When true, the bundler opens the data file that each sidecar references on disk and computes categorical and numerical statistics. When false, the bundler uses `extra.stats` from the sidecar if present, otherwise it skips statistics. |
 
-One required argument, `--output-dir`, does not appear in the parameter list above. The parameters above tune behavior, while `--output-dir` names the output destination. The command line requires it, and the runner supplies it as the output directory for a UI run.
+Two required arguments do not appear in the parameter list above: `--sidecar-dir`, the folder of sidecars, and `--output-dir`, the output destination. The parameters above tune behavior. For a UI run the form's Input directory and Output directory fields supply the two folders.
 
 ## Outputs and data-dictionary entries
 
@@ -135,7 +135,7 @@ The word VICARIUS appears exactly once, in the top banner. The bundler renders a
 
 ### From the CLI
 
-This is the supported way to run the module. From the module repo, with the environment set up (see Resume from cold):
+From the module repo, with the environment set up (see Resume from cold):
 
 ```
 python scripts/bundle.py \
@@ -144,7 +144,9 @@ python scripts/bundle.py \
     [--contact LO] \
     [--notes "..."] \
     [--format both|txt|eml] \
-    [--csv-inspect]
+    [--csv-inspect] \
+    [--purpose "..."] \
+    [--yes]
 ```
 
 - `--sidecar-dir` (required, named): directory of `*.meta.json` sidecars.
@@ -153,19 +155,22 @@ python scripts/bundle.py \
 - `--notes` (default empty): free-form notes that the bundler appends beneath the Description section; the bundler omits the block entirely when empty.
 - `--format` (default `both`): `txt`, `eml`, or `both`.
 - `--csv-inspect` (flag, off by default): open the CSV that each sidecar references and compute statistics on the fly. When absent, the bundler uses `extra.stats` from the sidecar if present, otherwise it omits statistics.
+- `--purpose` (default empty): why the run exists; the bundler prints it at the start of its log. A UI run passes the form's Purpose here.
+- `--yes` (flag): accepted for the VICARIUS runner, which adds it to every UI launch; the bundler never asks for confirmation.
 
-Both `--sidecar-dir` and `--output-dir` are required NAMED arguments. The script accepts no positional arguments. The `--csv-inspect` flag uses a hyphen. Argparse rejects the underscore form `--csv_inspect`.
+Both `--sidecar-dir` and `--output-dir` are required NAMED arguments. The script accepts no positional arguments. The `--csv-inspect` flag uses a hyphen. Argparse rejects the underscore form `--csv_inspect`. `cli.flag_map` in `module.yaml` maps the desktop form onto exactly these flags, and `tests/test_bundle.py` fails when the two disagree.
 
 ### From the UI
 
 The team archived the classic VICARIUS UI. The current UI runs on port 5090. The module homepage sits at `/modules/metadata_bundler`, where the homepage renders the parameter fields (`contact`, `notes`, `format`, `csv_inspect`) as a form.
 
-As shipped, a UI launch does not drive this module hands-free, and a plain UI run fails on both launch surfaces the desktop offers. The inline form's Launch button and the "Run in terminal" window that `/mnt/rip/vicarius_drive/vicarius/_DOCS/START_HERE.md` describes both build the command line through the same function, `runner._build_argv`: `vicarius_ui_os/runner.py` calls it from `start_job`, and `vicarius_ui_os/runner_views.py` calls it from `api_run_terminal`. Both surfaces therefore fail for the same two reasons, confirmed by reading `vicarius_ui_os/runner.py`, `vicarius_ui_os/runner_views.py`, and `scripts/bundle.py`:
+Fill Input directory with the sidecar folder and Output directory with the destination (the runner creates it when missing), enter a Purpose, and press Run (in page) or Run in terminal. Both build the command line through `runner._build_argv` in `vicarius_ui_os/runner.py`, and `module.yaml` sets `cli.interactive: true` with a `cli.flag_map`, so the form's fields arrive as the script's named flags:
 
-- For a non-interactive module (this module sets no `cli.interactive`), the runner passes the input and output directories POSITIONALLY. `bundle.py` accepts no positional arguments and requires the named `--sidecar-dir` and `--output-dir`, so argparse errors before any work starts.
-- The runner expands each form parameter as `--<key>` using the raw parameter name. The runner would emit the `csv_inspect` parameter as `--csv_inspect` (underscore), which argparse rejects; the real flag is `--csv-inspect` (hyphen).
+```
+python3 scripts/bundle.py --sidecar-dir <input> --output-dir <output> --purpose "<purpose>" --yes --contact LO --format both [--csv-inspect]
+```
 
-`module.yaml` declares no `cli.flag_map`, and neither launch surface offers a field for a raw or overriding argument list: the desktop form only ever produces the flags `_build_argv` builds from `sidecar_dir`, `output_dir`, and the four declared parameters. Until a maintainer reconciles the runner convention and the script interface, run `scripts/bundle.py` directly from a terminal with the exact named flags shown above.
+An empty `notes` field adds no `--notes`, and an unticked `csv_inspect` adds no `--csv-inspect`. The script never prompts, so the run goes hands-free from the form; the stdin box the page shows under Run output, as it does for every interactive module, has nothing to answer.
 
 ## How it works inside
 
@@ -190,7 +195,6 @@ Runtime requirements from `module.yaml` and `setup_env.sh`: Python 3.10 or newer
 
 ## Gotchas and troubleshooting
 
-- A UI launch fails as shipped. Use the CLI. See the From the UI section for the two verified reasons.
 - The `--csv-inspect` flag uses a hyphen. Passing `--csv_inspect` makes argparse reject the argument.
 - EML generation depends on the location of the module inside the VICARIUS tree. `bundle.py` computes the paths to the generators relative to the location of `bundle.py` itself: it expects to sit at `vicarius/modules/metadata_bundler/github_repo/scripts/bundle.py` so that `_METADATA/sidecar/generate.py` and `_METADATA/eml/generate.py` resolve. Running a copy of the script from outside that tree breaks the EML step. Passing `--format txt` avoids the generators entirely and needs no `_METADATA`.
 - `--csv-inspect` only computes statistics when the data file sits next to the sidecar. `resolve_data_file` joins the parent directory of the sidecar with the bare `file_path` value; the bundler does not find a `file_path` that points elsewhere, so it falls back to `extra.stats` or omits statistics.

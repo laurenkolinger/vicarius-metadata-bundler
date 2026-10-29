@@ -312,8 +312,8 @@ def _format_column(field: dict, stats: Optional[dict]) -> str:
                 rng.shuffle(labels)
                 sample = labels[:_RANDOM_ID_SAMPLE]
                 header = (
-                    f"Values (random {len(sample)} of {distinct} "
-                    f"— 1 per row)"
+                    f"Values (random {len(sample)} of {distinct}, "
+                    f"1 per row)"
                 )
                 rendered = [_COL_INNER_INDENT + "  " + ", ".join(sample)]
             else:

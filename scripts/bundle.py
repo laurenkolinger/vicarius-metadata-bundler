@@ -213,8 +213,8 @@ def render_eml(sidecar_path: Path, sidecar: dict) -> str:
     # --- Fallback ---------------------------------------------------------
     if not EML_GEN_PATH.exists():
         raise RuntimeError(
-            f"no EML generator available at {EML_GEN_PATH} — cannot "
-            f"produce EML for {sidecar_path}"
+            f"no EML generator available at {EML_GEN_PATH}, so no EML "
+            f"can be produced for {sidecar_path}"
         )
     eml_mod = _dynamic_import("metadata_bundler_eml_gen", EML_GEN_PATH)
     generate_eml = getattr(eml_mod, "generate_eml", None)
@@ -366,7 +366,13 @@ def bundle_dir(
 # CLI
 # ---------------------------------------------------------------------------
 
-def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+def _build_parser() -> argparse.ArgumentParser:
+    """The command-line parser.
+
+    Returns:
+        A parser for the named flags module.yaml's cli.flag_map hands the
+        VICARIUS runner (tests/test_bundle.py checks the two agree).
+    """
     parser = argparse.ArgumentParser(
         prog="metadata_bundler",
         description=(
@@ -397,12 +403,36 @@ def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         action="store_true",
         help="Open each sidecar's referenced CSV to compute stats on the fly.",
     )
-    return parser.parse_args(argv)
+    parser.add_argument(
+        "--purpose",
+        default="",
+        help="Why this run exists; printed at the start of the run log.",
+    )
+    parser.add_argument(
+        "--yes",
+        action="store_true",
+        help="Accepted for the VICARIUS runner; the bundler never asks for confirmation.",
+    )
+    return parser
+
+
+def _parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
+    """Parse `argv` (sys.argv when None); argparse exits with status 2 on a bad command line."""
+    return _build_parser().parse_args(argv)
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    """Bundle every sidecar in --sidecar-dir into --output-dir.
+
+    Parameters:
+        argv: the command line without the program name; sys.argv when None.
+    Returns:
+        0 after printing each written path, one per line.
+    """
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     args = _parse_args(argv)
+    if args.purpose.strip():
+        logger.info("purpose: %s", args.purpose.strip())
     written = bundle_dir(
         args.sidecar_dir,
         args.output_dir,

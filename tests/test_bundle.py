@@ -13,6 +13,11 @@ Covers the 10 acceptance checks called out in the module brief:
   8. .eml.xml is well-formed
   9. without --notes, no empty Notes section sneaks in
  10. with --notes "some note", the note appears after Description
+ 11. every flag module.yaml's cli.flag_map hands the VICARIUS runner is a
+     bundle.py option, so the desktop launch and the script cannot drift
+ 12. the desktop's command line (with --purpose and --yes) runs end to end
+ 13. the random-sample header of an ID-like column carries no dash
+ 14. a desktop command line missing a required flag fails loudly
 
 Run with:
     python -m pytest scripts/../tests/test_bundle.py -v
@@ -21,6 +26,7 @@ or directly:
 """
 from __future__ import annotations
 
+import io
 import json
 import shutil
 import sys
@@ -28,6 +34,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from xml.etree import ElementTree as ET
+
+import yaml
 
 HERE = Path(__file__).resolve().parent
 MODULE_ROOT = HERE.parent
@@ -287,6 +295,56 @@ class MetadataBundlerTests(unittest.TestCase):
         if idx_cols != -1:
             self.assertLess(idx_note, idx_cols,
                             "note must precede the Columns section")
+
+    # ---- 11: module.yaml's flag_map names only real bundle.py options ---
+    def test_11_every_flag_map_flag_is_a_bundle_option(self) -> None:
+        manifest = yaml.safe_load((MODULE_ROOT / "module.yaml").read_text(encoding="utf-8"))
+        flag_map = manifest["cli"]["flag_map"]
+        options = {s for action in bundle._build_parser()._actions for s in action.option_strings}
+        self.assertTrue(manifest["cli"]["interactive"], "the runner honours flag_map only when interactive")
+        self.assertEqual(sorted(set(flag_map.values()) - options), [],
+                         "module.yaml names a flag bundle.py does not take")
+        parameter_names = {p["name"] for p in manifest["parameters"]}
+        generic = {key[: -len("_flag")] for key in flag_map
+                   if key not in ("input_flag", "output_flag", "purpose_flag", "yes_flag")}
+        self.assertEqual(generic, parameter_names, "every parameter needs a flag, every flag a parameter")
+
+    # ---- 12: the desktop command line runs end to end -------------------
+    def test_12_desktop_command_line_runs(self) -> None:
+        with self.assertLogs("metadata_bundler", level="INFO") as logs:
+            code = bundle.main([
+                "--sidecar-dir", str(self.in_dir), "--output-dir", str(self.out_dir),
+                "--purpose", "field QA handoff", "--yes",
+                "--contact", "LO", "--format", "both", "--csv-inspect",
+            ])
+        self.assertEqual(code, 0)
+        self.assertTrue((self.out_dir / "points.csv.txt").exists())
+        self.assertTrue((self.out_dir / "points.csv.eml.xml").exists())
+        self.assertTrue(any("field QA handoff" in line for line in logs.output))
+
+    # ---- 13: no dash in the random-sample header -------------------------
+    def test_13_random_sample_header_has_no_dash(self) -> None:
+        bundle.main([
+            "--sidecar-dir", str(self.in_dir), "--output-dir", str(self.out_dir),
+            "--format", "txt", "--csv-inspect",
+        ])
+        text = (self.out_dir / "points.csv.txt").read_text()
+        self.assertIn("Values (random 10 of 12, 1 per row)", text)
+        self.assertNotIn("\u2014", text)
+        self.assertNotIn("\u2013", text)
+
+    # ---- 14: a missing required flag fails loudly ------------------------
+    def test_14_missing_sidecar_dir_fails_loudly(self) -> None:
+        stderr = io.StringIO()
+        old_stderr, sys.stderr = sys.stderr, stderr
+        try:
+            with self.assertRaises(SystemExit) as raised:
+                bundle.main(["--output-dir", str(self.out_dir), "--purpose", "x", "--yes"])
+        finally:
+            sys.stderr = old_stderr
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("--sidecar-dir", stderr.getvalue())
+        self.assertFalse(self.out_dir.exists(), "nothing is written when the command line is wrong")
 
 
 if __name__ == "__main__":

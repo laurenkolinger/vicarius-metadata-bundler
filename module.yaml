@@ -20,7 +20,7 @@ display_name: "Metadata Bundler"
 tags: ["META"]
 hidden: false
 hidden_reason: ""
-version: "1.0.0"
+version: "1.0.1"
 description: "Bundles a folder of VICARIUS sidecars into EML XML and human-readable plain-text metadata files."
 author: "Lauren K Olinger"
 created: "2026-04-22"
@@ -91,12 +91,25 @@ runtime:
 # ------------------------------------------------------------------------------
 # CLI SCRIPT INTERFACE
 # ------------------------------------------------------------------------------
+# interactive: true makes the desktop runner honour flag_map, so the form's
+# fields reach bundle.py as its named flags. The script never prompts.
 cli:
   main_script: "scripts/bundle.py"
+  interactive: true
+  flag_map:
+    input_flag: "--sidecar-dir"
+    output_flag: "--output-dir"
+    purpose_flag: "--purpose"
+    yes_flag: "--yes"
+    contact_flag: "--contact"
+    notes_flag: "--notes"
+    format_flag: "--format"
+    csv_inspect_flag: "--csv-inspect"
   # Invocation:
   #   python scripts/bundle.py \
   #     --sidecar-dir SIDECAR_DIR --output-dir OUTPUT_DIR \
   #     [--contact LO] [--notes "..."] [--format both|txt|eml] [--csv-inspect]
+  #     [--purpose "..."] [--yes]
 
 # ------------------------------------------------------------------------------
 # STUDIES
