@@ -2,9 +2,9 @@
 
 Metadata Bundler reads a directory of VICARIUS `.meta.json` sidecar files and renders each one as a human-readable plain-text summary and an EML 2.2.0 XML document, for a readable handoff or an archival metadata package.
 
-- Tags: META | Version: 1.0.1 | Type: process | Owner: Lauren K Olinger
+- Tags: META | Version: 1.1.0 | Type: process | Owner: Lauren K Olinger
 - Repo: `vicarius/modules/metadata_bundler/github_repo` | Related studies: none
-- Status: `module.yaml` declares no status field; it sets `hidden: false` (the module is visible) and version 1.0.1, and records creation on 2026-04-22.
+- Status: `module.yaml` declares no status field; it sets `hidden: false` (the module is visible) and version 1.1.0, and records creation on 2026-04-22.
 
 ## What it does and why it exists
 
@@ -48,23 +48,23 @@ python tests/_render_sample.py
 
 This route exercises the renderer end to end and prints the exact text layout, with no descriptor store and no other module. Because the helper removes its temporary directory, it leaves nothing to point `--sidecar-dir` at a second time.
 
-Route 2 mints a sidecar next to a real producer output and then bundles it, which is the end-to-end run this module exists for. Copy a real data file into a working directory you own, mint the sidecar with the platform generator, then point `--sidecar-dir` at that directory. The commands below use `/tmp/mb_example` as that working directory; the `mkdir` in step 1 creates it, so the path exists only after you run these steps. Run all three steps with the bundler's own `.venv` still active (the one `bash setup_env.sh` builds; see Resume from cold): step 2 imports the platform's `dictionary_store` module, whose only third-party dependency is `pyyaml`, and that `.venv` installs `pyyaml` unconditionally, so no separate environment is needed:
+Route 2 mints a sidecar next to a real producer output and then bundles it, which is the end-to-end run this module exists for. Copy a real data file into a working directory you own, mint the sidecar with the platform generator, then point `--sidecar-dir` at that directory. The commands below use `/mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example` as that working directory; the `mkdir` in step 1 creates it, so the path exists only after you run these steps. Run all three steps with the bundler's own `.venv` still active (the one `bash setup_env.sh` builds; see Resume from cold): step 2 imports the platform's `dictionary_store` module, whose only third-party dependency is `pyyaml`, and that `.venv` installs `pyyaml` unconditionally, so no separate environment is needed:
 
 ```
 # 1. copy a real producer output into a working directory
-mkdir -p /tmp/mb_example
-cp /mnt/rip/vicarius_drive/vicarius/modules/reef_point_seg/github_repo/supporting_data/all_points.csv /tmp/mb_example/
+mkdir -p /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example
+cp /mnt/rip/vicarius_drive/vicarius/modules/reef_point_seg/github_repo/supporting_data/all_points.csv /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/
 
 # 2. mint a .meta.json sidecar next to the copied file
 cd /mnt/rip/vicarius_drive
-PYTHONPATH=/mnt/rip/vicarius_drive/vicarius_ui_os python -m vicarius._METADATA.sidecar.generate --file /tmp/mb_example/all_points.csv --descriptor reef_point_seg_all_points --job 20260704-000000-reef_point_seg-example
+PYTHONPATH=/mnt/rip/vicarius_drive/vicarius_ui_os python -m vicarius._METADATA.sidecar.generate --file /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/all_points.csv --descriptor reef_point_seg_all_points --job 20260704-000000-reef_point_seg-example
 
 # 3. bundle the directory that now holds the sidecar
 cd /mnt/rip/vicarius_drive/vicarius/modules/metadata_bundler/github_repo
-python scripts/bundle.py --sidecar-dir /tmp/mb_example --output-dir /tmp/mb_example/bundle --format both
+python scripts/bundle.py --sidecar-dir /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example --output-dir /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/bundle --format both
 ```
 
-The generator requires a registered descriptor. `reef_point_seg_all_points` is one, defined at `_METADATA/dictionary/datasets/reef_point_seg_all_points.yaml`, and it matches the 9 columns of `all_points.csv`. Any `all_points.csv` from a `reef_point_seg` run works in step 1. The copy under `supporting_data` in the `reef_point_seg` repo is a durable location, while the copies under `inprocess` run folders are transient test-run outputs. The generator requires the `PYTHONPATH` entry because it resolves descriptors through a `dictionary_store` module that it looks for under `vicarius_ui` at the repo root. That directory is archived, and the live descriptor store is `vicarius_ui_os`, so placing `vicarius_ui_os` on `PYTHONPATH` lets the import resolve (verified 2026-09-29). The interpreter that runs step 2 needs one third-party package for that import: `dictionary_store.py` imports `yaml` (from `pyyaml`) at its own top level and otherwise only the standard library. The bundler's `.venv` installs `pyyaml` unconditionally (see Resume from cold), so keeping that `.venv` active from step 1 through step 3, as the commands above assume, is enough. Step 3 then writes `all_points.csv.txt` and `all_points.csv.eml.xml` into `/tmp/mb_example/bundle`.
+The generator requires a registered descriptor. `reef_point_seg_all_points` is one, defined at `_METADATA/dictionary/datasets/reef_point_seg_all_points.yaml`, and it matches the 9 columns of `all_points.csv`. Any `all_points.csv` from a `reef_point_seg` run works in step 1. The copy under `supporting_data` in the `reef_point_seg` repo is a durable location, while the copies under `inprocess` run folders are transient test-run outputs. The generator requires the `PYTHONPATH` entry because it resolves descriptors through a `dictionary_store` module that it looks for under `vicarius_ui` at the repo root. That directory is archived, and the live descriptor store is `vicarius_ui_os`, so placing `vicarius_ui_os` on `PYTHONPATH` lets the import resolve (verified 2026-09-29). The interpreter that runs step 2 needs one third-party package for that import: `dictionary_store.py` imports `yaml` (from `pyyaml`) at its own top level and otherwise only the standard library. The bundler's `.venv` installs `pyyaml` unconditionally (see Resume from cold), so keeping that `.venv` active from step 1 through step 3, as the commands above assume, is enough. Step 3 then writes `all_points.csv.txt` and `all_points.csv.eml.xml` into `/mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/bundle`.
 
 ## Parameters
 
@@ -221,14 +221,14 @@ Location. Keep the module at `/mnt/rip/vicarius_drive/vicarius/modules/metadata_
 
 Platform. The supported CLI path runs without the VICARIUS platform or the UI. To launch from the UI instead (port 5090), bring the VICARIUS platform up first; see `/mnt/rip/vicarius_drive/vicarius/_DOCS/START_HERE.md`.
 
-Inputs and outputs. The input is a directory of `*.meta.json` sidecar files. No such directory sits on this drive yet, so build one first. The section "Where to get a sidecar directory to point at" under Inputs gives two verified recipes: `python tests/_render_sample.py` for a self-contained demonstration, or a three-step mint-then-bundle sequence that produces a real sidecar directory at `/tmp/mb_example` from a `reef_point_seg` output. The output directory is whatever you pass to `--output-dir`; the bundler creates it if it does not exist.
+Inputs and outputs. The input is a directory of `*.meta.json` sidecar files. No such directory sits on this drive yet, so build one first. The section "Where to get a sidecar directory to point at" under Inputs gives two verified recipes: `python tests/_render_sample.py` for a self-contained demonstration, or a three-step mint-then-bundle sequence that produces a real sidecar directory at `/mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example` from a `reef_point_seg` output. The output directory is whatever you pass to `--output-dir`; the bundler creates it if it does not exist.
 
-Run, against the `/tmp/mb_example` directory produced by Route 2 above, or against any directory of `*.meta.json` sidecars:
+Run, against the `/mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example` directory produced by Route 2 above, or against any directory of `*.meta.json` sidecars:
 
 ```
 python scripts/bundle.py \
-    --sidecar-dir /tmp/mb_example \
-    --output-dir  /tmp/mb_example/bundle \
+    --sidecar-dir /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example \
+    --output-dir  /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/bundle \
     --format both
 ```
 
@@ -241,6 +241,10 @@ python tests/test_bundle.py
 ```
 
 The suite has 8 test methods that cover 10 acceptance checks (one file-placement test covers the first three). It builds a synthetic sidecar and a tiny CSV in a temporary directory, runs the bundler, and asserts these results: the bundler emits both formats with matching basenames; VICARIUS appears exactly once; the default contact is `LO` with no email; a five-valued categorical column renders all five values in frequency-descending order; a numeric column shows min, max, mean, and median; the EML is well-formed; no empty Notes section appears without `--notes`; and a supplied note appears after the Description. A clean run reports `OK`.
+
+## Changes
+
+- 1.1.0 (2026-12-24 17:10 AST): `module.yaml` declares contract 2 (no ports, no card, no fixed locations); `bundle.py` prints an unreadable or missing sidecar folder as one line on stderr and exits 1 instead of a traceback; `tests/test_cli_contract.py` added; the example folder in this README moves from `/tmp` to the module's scratch folder (make it with a `CARD.md` first).
 
 ## Provenance and links
 

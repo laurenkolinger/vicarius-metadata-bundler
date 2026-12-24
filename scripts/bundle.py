@@ -427,20 +427,25 @@ def main(argv: Optional[list[str]] = None) -> int:
     Parameters:
         argv: the command line without the program name; sys.argv when None.
     Returns:
-        0 after printing each written path, one per line.
+        0 after printing each written path, one per line; 1 after printing
+        the reason on stderr when the input cannot be bundled.
     """
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     args = _parse_args(argv)
     if args.purpose.strip():
         logger.info("purpose: %s", args.purpose.strip())
-    written = bundle_dir(
-        args.sidecar_dir,
-        args.output_dir,
-        contact=args.contact,
-        notes=args.notes,
-        fmt=args.fmt,
-        csv_inspect=args.csv_inspect,
-    )
+    try:
+        written = bundle_dir(
+            args.sidecar_dir,
+            args.output_dir,
+            contact=args.contact,
+            notes=args.notes,
+            fmt=args.fmt,
+            csv_inspect=args.csv_inspect,
+        )
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"metadata_bundler: {exc}", file=sys.stderr)
+        return 1
     for path in written:
         print(str(path))
     return 0

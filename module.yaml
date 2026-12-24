@@ -20,7 +20,8 @@ display_name: "Metadata Bundler"
 tags: ["META"]
 hidden: false
 hidden_reason: ""
-version: "1.0.1"
+version: "1.1.0"
+contract: 2
 description: "Bundles a folder of VICARIUS sidecars into EML XML and human-readable plain-text metadata files."
 author: "Lauren K Olinger"
 created: "2026-04-22"
@@ -86,6 +87,8 @@ runtime:
     - "Ubuntu 22.04"
     - "Ubuntu 24.04"
   dependencies: "setup_env.sh"
+  env:
+    kind: "venv"
   estimated_time: "~1 s per sidecar"
 
 # ------------------------------------------------------------------------------
@@ -110,6 +113,21 @@ cli:
   #     --sidecar-dir SIDECAR_DIR --output-dir OUTPUT_DIR \
   #     [--contact LO] [--notes "..."] [--format both|txt|eml] [--csv-inspect]
   #     [--purpose "..."] [--yes]
+
+# ------------------------------------------------------------------------------
+# CONTRACT 2 BLOCKS
+# ------------------------------------------------------------------------------
+# A command-line tool: it needs no other module, program, credential or card,
+# opens no port, and keeps no fixed location of its own (paths come from the form).
+needs:
+  modules: []
+  programs: []
+  credentials: []
+  gpu: "none"
+locations: {}
+checks:
+  quick: "python -m pytest -p no:cacheprovider -q tests"
+ports: []
 
 # ------------------------------------------------------------------------------
 # STUDIES
