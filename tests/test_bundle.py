@@ -18,6 +18,9 @@ Covers the 10 acceptance checks called out in the module brief:
  12. the desktop's command line (with --purpose and --yes) runs end to end
  13. the random-sample header of an ID-like column carries no dash
  14. a desktop command line missing a required flag fails loudly
+ 15. an EML generator that cannot import its own dependency is refused in
+     one line on stderr with exit 1, not a traceback
+ 16. a generator that returns malformed XML is refused the same way
 
 Run with:
     python -m pytest scripts/../tests/test_bundle.py -v
@@ -33,6 +36,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from xml.etree import ElementTree as ET
 
 import yaml
@@ -345,6 +349,42 @@ class MetadataBundlerTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, 2)
         self.assertIn("--sidecar-dir", stderr.getvalue())
         self.assertFalse(self.out_dir.exists(), "nothing is written when the command line is wrong")
+
+    # ---- 15-16: a generator fault is refused in one line -----------------
+    def _main_eml_with_generators(self, sidecar_gen: Path, eml_gen: Path) -> tuple[int, str]:
+        """Run main(--format eml) with the two generator paths replaced.
+
+        Returns:
+            The exit code and everything main printed on stderr.
+        """
+        stderr = io.StringIO()
+        with mock.patch.object(bundle, "SIDECAR_GEN_PATH", sidecar_gen), \
+                mock.patch.object(bundle, "EML_GEN_PATH", eml_gen), \
+                mock.patch.object(sys, "stderr", stderr):
+            code = bundle.main([
+                "--sidecar-dir", str(self.in_dir), "--output-dir", str(self.out_dir),
+                "--format", "eml",
+            ])
+        return code, stderr.getvalue()
+
+    def test_15_missing_generator_dependency_is_refused(self) -> None:
+        eml_gen = self.tmp / "eml_gen_needs_absent_package.py"
+        eml_gen.write_text("import metadata_bundler_absent_package_for_test\n")
+        code, err = self._main_eml_with_generators(self.tmp / "no_sidecar_gen.py", eml_gen)
+        self.assertEqual(code, 1)
+        self.assertIn("metadata_bundler: No module named", err)
+        self.assertFalse((self.out_dir / "points.csv.eml.xml").exists())
+
+    def test_16_malformed_generator_xml_is_refused(self) -> None:
+        sidecar_gen = self.tmp / "sidecar_gen_broken_xml.py"
+        sidecar_gen.write_text(
+            "def regenerate_eml_from_sidecar(path):\n"
+            "    return '<eml><dataset>'\n"
+        )
+        code, err = self._main_eml_with_generators(sidecar_gen, self.tmp / "no_eml_gen.py")
+        self.assertEqual(code, 1)
+        self.assertIn("metadata_bundler: no element found", err)
+        self.assertFalse((self.out_dir / "points.csv.eml.xml").exists())
 
 
 if __name__ == "__main__":

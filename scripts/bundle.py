@@ -443,7 +443,9 @@ def main(argv: Optional[list[str]] = None) -> int:
             fmt=args.fmt,
             csv_inspect=args.csv_inspect,
         )
-    except (OSError, ValueError, RuntimeError) as exc:
+    # ImportError: a platform EML generator lacks one of its own packages.
+    # ET.ParseError: a generator returned XML that does not parse.
+    except (OSError, ValueError, RuntimeError, ImportError, ET.ParseError) as exc:
         print(f"metadata_bundler: {exc}", file=sys.stderr)
         return 1
     for path in written:
