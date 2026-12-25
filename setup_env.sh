@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# metadata_bundler — environment setup
+# metadata_bundler: environment setup
 # ============================================================================
 # The bundler is deliberately light on dependencies. Core functionality uses
 # Python 3.10+ stdlib plus PyYAML. `pandas` is optional and only consulted

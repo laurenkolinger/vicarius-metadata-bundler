@@ -4,7 +4,7 @@ Metadata Bundler reads a directory of VICARIUS `.meta.json` sidecar files and re
 
 - Tags: META | Version: 1.1.0 | Type: process | Owner: Lauren K Olinger
 - Repo: `vicarius/modules/metadata_bundler/github_repo` | Related studies: none
-- Status: `module.yaml` declares no status field; it sets `hidden: false` (the module is visible) and version 1.1.0, and records creation on 2026-04-22.
+- Status: production in the VICARIUS module list; `module.yaml` sets `hidden: false` (the module is visible) and version 1.1.0, and records creation on 2026-04-22.
 
 ## What it does and why it exists
 
@@ -57,14 +57,14 @@ cp /mnt/rip/vicarius_drive/vicarius/modules/reef_point_seg/github_repo/supportin
 
 # 2. mint a .meta.json sidecar next to the copied file
 cd /mnt/rip/vicarius_drive
-PYTHONPATH=/mnt/rip/vicarius_drive/vicarius_ui_os python -m vicarius._METADATA.sidecar.generate --file /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/all_points.csv --descriptor reef_point_seg_all_points --job 20260704-000000-reef_point_seg-example
+python -m vicarius._METADATA.sidecar.generate --file /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/all_points.csv --descriptor reef_point_seg_all_points --job 20260704-000000-reef_point_seg-example
 
 # 3. bundle the directory that now holds the sidecar
 cd /mnt/rip/vicarius_drive/vicarius/modules/metadata_bundler/github_repo
 python scripts/bundle.py --sidecar-dir /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example --output-dir /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/bundle --format both
 ```
 
-The generator requires a registered descriptor. `reef_point_seg_all_points` is one, defined at `_METADATA/dictionary/datasets/reef_point_seg_all_points.yaml`, and it matches the 9 columns of `all_points.csv`. Any `all_points.csv` from a `reef_point_seg` run works in step 1. The copy under `supporting_data` in the `reef_point_seg` repo is a durable location, while the copies under `inprocess` run folders are transient test-run outputs. The generator requires the `PYTHONPATH` entry because it resolves descriptors through a `dictionary_store` module that it looks for under `vicarius_ui` at the repo root. That directory is archived, and the live descriptor store is `vicarius_ui_os`, so placing `vicarius_ui_os` on `PYTHONPATH` lets the import resolve (verified 2026-09-29). The interpreter that runs step 2 needs one third-party package for that import: `dictionary_store.py` imports `yaml` (from `pyyaml`) at its own top level and otherwise only the standard library. The bundler's `.venv` installs `pyyaml` unconditionally (see Resume from cold), so keeping that `.venv` active from step 1 through step 3, as the commands above assume, is enough. Step 3 then writes `all_points.csv.txt` and `all_points.csv.eml.xml` into `/mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/bundle`.
+The generator requires a registered descriptor. `reef_point_seg_all_points` is one, defined at `_METADATA/dictionary/datasets/reef_point_seg_all_points.yaml`, and it matches the 9 columns of `all_points.csv`. Any `all_points.csv` from a `reef_point_seg` run works in step 1. The copy under `supporting_data` in the `reef_point_seg` repo is a durable location, while the copies under `inprocess` run folders are transient test-run outputs. The generator resolves descriptors through the `dictionary_store` module of the desktop at `/mnt/rip/vicarius_drive/vicarius_ui_os`, and adds that folder to the import path itself, so step 2 needs no `PYTHONPATH`. The interpreter that runs step 2 needs one third-party package for that import: `dictionary_store.py` imports `yaml` (from `pyyaml`) at its own top level and otherwise only the standard library. The bundler's `.venv` installs `pyyaml` unconditionally (see Resume from cold), so keeping that `.venv` active from step 1 through step 3, as the commands above assume, is enough. Step 3 then writes `all_points.csv.txt` and `all_points.csv.eml.xml` into `/mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/bundle`.
 
 ## Parameters
 
@@ -153,7 +153,7 @@ python scripts/bundle.py \
 - `--output-dir` (required, named): output directory; the bundler creates it if it does not exist.
 - `--contact` (default `LO`): contact identifier that the bundler prints in the text bundle. The bundler never prints an email unless you supply it.
 - `--notes` (default empty): free-form notes that the bundler appends beneath the Description section; the bundler omits the block entirely when empty.
-- `--format` (default `both`): `txt`, `eml`, or `both`.
+- `--format` (default `both`): `txt`, `eml`, or `both`, in any letter case.
 - `--csv-inspect` (flag, off by default): open the CSV that each sidecar references and compute statistics on the fly. When absent, the bundler uses `extra.stats` from the sidecar if present, otherwise it omits statistics.
 - `--purpose` (default empty): why the run exists; the bundler prints it at the start of its log. A UI run passes the form's Purpose here.
 - `--yes` (flag): accepted for the VICARIUS runner, which adds it to every UI launch; the bundler never asks for confirmation.
@@ -234,13 +234,13 @@ python scripts/bundle.py \
 
 Add `--csv-inspect` to compute per-field statistics from the referenced CSVs, `--contact <id>` to set the contact, and `--notes "..."` to append a notes block.
 
-Success check. For each sidecar `foo.meta.json` in the input directory, the output directory contains `foo.txt` and `foo.eml.xml` (or only the one requested by `--format`). The command prints the full path of each written file and exits 0. Each `.eml.xml` parses as well-formed XML, since the script validates before writing. To confirm the renderer on a synthetic fixture, run the test suite from the repo:
+Success check. For each sidecar `foo.meta.json` in the input directory, the output directory contains `foo.txt` and `foo.eml.xml` (or only the one requested by `--format`). The command prints the full path of each written file and exits 0. Each `.eml.xml` parses as well-formed XML, since the script validates before writing. To confirm the renderer on a synthetic fixture, run the test suite from the repo with the `checks.quick` command in `module.yaml`:
 
 ```
-python tests/test_bundle.py
+python -m pytest -p no:cacheprovider -q tests
 ```
 
-The suite has 8 test methods that cover 10 acceptance checks (one file-placement test covers the first three). It builds a synthetic sidecar and a tiny CSV in a temporary directory, runs the bundler, and asserts these results: the bundler emits both formats with matching basenames; VICARIUS appears exactly once; the default contact is `LO` with no email; a five-valued categorical column renders all five values in frequency-descending order; a numeric column shows min, max, mean, and median; the EML is well-formed; no empty Notes section appears without `--notes`; and a supplied note appears after the Description. A clean run reports `OK`.
+The suite has 20 tests in two files. `tests/test_bundle.py` (15 tests) builds a synthetic sidecar and a tiny CSV in a temporary directory, runs the bundler, and asserts these results: the bundler emits both formats with matching basenames; VICARIUS appears exactly once; the default contact is `LO` with no email; a five-valued categorical column renders all five values in frequency-descending order; a numeric column shows min, max, mean, and median; the EML is well-formed; no empty Notes section appears without `--notes`; a supplied note appears after the Description; every flag in `cli.flag_map` is a `bundle.py` option; the desktop's command line runs end to end; the random-sample header carries no dash; a missing required flag fails with exit 2; a generator that lacks a package or returns malformed XML is refused in one line with exit 1; and `--format` is read in any letter case. `tests/test_cli_contract.py` (5 tests) runs `scripts/bundle.py` as a separate process, the way the desktop does, and checks `--help`, the refusal of a missing flag, a missing sidecar folder and an unknown format, and the contract fields of `module.yaml`. The EML tests call the real platform generators, so run the suite from the module's place in the VICARIUS tree. A clean run reports `20 passed`.
 
 ## Changes
 
@@ -250,7 +250,7 @@ The suite has 8 test methods that cover 10 acceptance checks (one file-placement
 
 - Repo: `vicarius/modules/metadata_bundler/github_repo`
 - Contract: `module.yaml` in the repo root
-- Entry script: `scripts/bundle.py`; renderer: `scripts/format_text.py`; environment: `setup_env.sh`; tests: `tests/test_bundle.py`
+- Entry script: `scripts/bundle.py`; renderer: `scripts/format_text.py`; environment: `setup_env.sh`; tests: `tests/test_bundle.py` and `tests/test_cli_contract.py`
 - Platform EML generators: `_METADATA/sidecar/generate.py` (`regenerate_eml_from_sidecar`) and `_METADATA/eml/generate.py` (`generate_eml`)
 - Related modules: any producer of `.meta.json` sidecars, for example `reef_point_seg`
 - Data-dictionary descriptors: none. The module produces derived metadata only and declares `outputs: []`.

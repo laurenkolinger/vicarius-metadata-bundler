@@ -366,6 +366,20 @@ def bundle_dir(
 # CLI
 # ---------------------------------------------------------------------------
 
+def _format_choice(value: str) -> str:
+    """Normalise a --format value before argparse checks it against the choices.
+
+    The desktop shows format as a free text box, so "Both" or " txt" may
+    arrive; both are read as the lowercase value with outer spaces removed.
+
+    Parameters:
+        value: the text given after --format.
+    Returns:
+        The value stripped and lowercased, for example "both".
+    """
+    return value.strip().lower()
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """The command-line parser.
 
@@ -395,8 +409,10 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--format",
         dest="fmt",
+        type=_format_choice,
         choices=("txt", "eml", "both"),
         default="both",
+        help="Files to write per sidecar: txt, eml or both, in any letter case (default: both).",
     )
     parser.add_argument(
         "--csv-inspect",
@@ -443,7 +459,9 @@ def main(argv: Optional[list[str]] = None) -> int:
             fmt=args.fmt,
             csv_inspect=args.csv_inspect,
         )
-    except (OSError, ValueError, RuntimeError) as exc:
+    # ImportError: a platform EML generator lacks one of its own packages.
+    # ET.ParseError: a generator returned XML that does not parse.
+    except (OSError, ValueError, RuntimeError, ImportError, ET.ParseError) as exc:
         print(f"metadata_bundler: {exc}", file=sys.stderr)
         return 1
     for path in written:
