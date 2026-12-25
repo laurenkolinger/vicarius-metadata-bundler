@@ -234,13 +234,13 @@ python scripts/bundle.py \
 
 Add `--csv-inspect` to compute per-field statistics from the referenced CSVs, `--contact <id>` to set the contact, and `--notes "..."` to append a notes block.
 
-Success check. For each sidecar `foo.meta.json` in the input directory, the output directory contains `foo.txt` and `foo.eml.xml` (or only the one requested by `--format`). The command prints the full path of each written file and exits 0. Each `.eml.xml` parses as well-formed XML, since the script validates before writing. To confirm the renderer on a synthetic fixture, run the test suite from the repo:
+Success check. For each sidecar `foo.meta.json` in the input directory, the output directory contains `foo.txt` and `foo.eml.xml` (or only the one requested by `--format`). The command prints the full path of each written file and exits 0. Each `.eml.xml` parses as well-formed XML, since the script validates before writing. To confirm the renderer on a synthetic fixture, run the test suite from the repo with the `checks.quick` command in `module.yaml`:
 
 ```
-python tests/test_bundle.py
+python -m pytest -p no:cacheprovider -q tests
 ```
 
-The suite has 8 test methods that cover 10 acceptance checks (one file-placement test covers the first three). It builds a synthetic sidecar and a tiny CSV in a temporary directory, runs the bundler, and asserts these results: the bundler emits both formats with matching basenames; VICARIUS appears exactly once; the default contact is `LO` with no email; a five-valued categorical column renders all five values in frequency-descending order; a numeric column shows min, max, mean, and median; the EML is well-formed; no empty Notes section appears without `--notes`; and a supplied note appears after the Description. A clean run reports `OK`.
+The suite has 20 tests in two files. `tests/test_bundle.py` (15 tests) builds a synthetic sidecar and a tiny CSV in a temporary directory, runs the bundler, and asserts these results: the bundler emits both formats with matching basenames; VICARIUS appears exactly once; the default contact is `LO` with no email; a five-valued categorical column renders all five values in frequency-descending order; a numeric column shows min, max, mean, and median; the EML is well-formed; no empty Notes section appears without `--notes`; a supplied note appears after the Description; every flag in `cli.flag_map` is a `bundle.py` option; the desktop's command line runs end to end; the random-sample header carries no dash; a missing required flag fails with exit 2; a generator that lacks a package or returns malformed XML is refused in one line with exit 1; and `--format` is read in any letter case. `tests/test_cli_contract.py` (5 tests) runs `scripts/bundle.py` as a separate process, the way the desktop does, and checks `--help`, the refusal of a missing flag, a missing sidecar folder and an unknown format, and the contract fields of `module.yaml`. The EML tests call the real platform generators, so run the suite from the module's place in the VICARIUS tree. A clean run reports `20 passed`.
 
 ## Changes
 
@@ -250,7 +250,7 @@ The suite has 8 test methods that cover 10 acceptance checks (one file-placement
 
 - Repo: `vicarius/modules/metadata_bundler/github_repo`
 - Contract: `module.yaml` in the repo root
-- Entry script: `scripts/bundle.py`; renderer: `scripts/format_text.py`; environment: `setup_env.sh`; tests: `tests/test_bundle.py`
+- Entry script: `scripts/bundle.py`; renderer: `scripts/format_text.py`; environment: `setup_env.sh`; tests: `tests/test_bundle.py` and `tests/test_cli_contract.py`
 - Platform EML generators: `_METADATA/sidecar/generate.py` (`regenerate_eml_from_sidecar`) and `_METADATA/eml/generate.py` (`generate_eml`)
 - Related modules: any producer of `.meta.json` sidecars, for example `reef_point_seg`
 - Data-dictionary descriptors: none. The module produces derived metadata only and declares `outputs: []`.
