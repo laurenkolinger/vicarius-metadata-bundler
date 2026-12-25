@@ -4,7 +4,7 @@ Metadata Bundler reads a directory of VICARIUS `.meta.json` sidecar files and re
 
 - Tags: META | Version: 1.1.0 | Type: process | Owner: Lauren K Olinger
 - Repo: `vicarius/modules/metadata_bundler/github_repo` | Related studies: none
-- Status: `module.yaml` declares no status field; it sets `hidden: false` (the module is visible) and version 1.1.0, and records creation on 2026-04-22.
+- Status: production in the VICARIUS module list; `module.yaml` sets `hidden: false` (the module is visible) and version 1.1.0, and records creation on 2026-04-22.
 
 ## What it does and why it exists
 
@@ -57,14 +57,14 @@ cp /mnt/rip/vicarius_drive/vicarius/modules/reef_point_seg/github_repo/supportin
 
 # 2. mint a .meta.json sidecar next to the copied file
 cd /mnt/rip/vicarius_drive
-PYTHONPATH=/mnt/rip/vicarius_drive/vicarius_ui_os python -m vicarius._METADATA.sidecar.generate --file /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/all_points.csv --descriptor reef_point_seg_all_points --job 20260704-000000-reef_point_seg-example
+python -m vicarius._METADATA.sidecar.generate --file /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/all_points.csv --descriptor reef_point_seg_all_points --job 20260704-000000-reef_point_seg-example
 
 # 3. bundle the directory that now holds the sidecar
 cd /mnt/rip/vicarius_drive/vicarius/modules/metadata_bundler/github_repo
 python scripts/bundle.py --sidecar-dir /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example --output-dir /mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/bundle --format both
 ```
 
-The generator requires a registered descriptor. `reef_point_seg_all_points` is one, defined at `_METADATA/dictionary/datasets/reef_point_seg_all_points.yaml`, and it matches the 9 columns of `all_points.csv`. Any `all_points.csv` from a `reef_point_seg` run works in step 1. The copy under `supporting_data` in the `reef_point_seg` repo is a durable location, while the copies under `inprocess` run folders are transient test-run outputs. The generator requires the `PYTHONPATH` entry because it resolves descriptors through a `dictionary_store` module that it looks for under `vicarius_ui` at the repo root. That directory is archived, and the live descriptor store is `vicarius_ui_os`, so placing `vicarius_ui_os` on `PYTHONPATH` lets the import resolve (verified 2026-09-29). The interpreter that runs step 2 needs one third-party package for that import: `dictionary_store.py` imports `yaml` (from `pyyaml`) at its own top level and otherwise only the standard library. The bundler's `.venv` installs `pyyaml` unconditionally (see Resume from cold), so keeping that `.venv` active from step 1 through step 3, as the commands above assume, is enough. Step 3 then writes `all_points.csv.txt` and `all_points.csv.eml.xml` into `/mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/bundle`.
+The generator requires a registered descriptor. `reef_point_seg_all_points` is one, defined at `_METADATA/dictionary/datasets/reef_point_seg_all_points.yaml`, and it matches the 9 columns of `all_points.csv`. Any `all_points.csv` from a `reef_point_seg` run works in step 1. The copy under `supporting_data` in the `reef_point_seg` repo is a durable location, while the copies under `inprocess` run folders are transient test-run outputs. The generator resolves descriptors through the `dictionary_store` module of the desktop at `/mnt/rip/vicarius_drive/vicarius_ui_os`, and adds that folder to the import path itself, so step 2 needs no `PYTHONPATH`. The interpreter that runs step 2 needs one third-party package for that import: `dictionary_store.py` imports `yaml` (from `pyyaml`) at its own top level and otherwise only the standard library. The bundler's `.venv` installs `pyyaml` unconditionally (see Resume from cold), so keeping that `.venv` active from step 1 through step 3, as the commands above assume, is enough. Step 3 then writes `all_points.csv.txt` and `all_points.csv.eml.xml` into `/mnt/rip/vicarius_scratch/metadata_bundler/YYYYMMDD-example/bundle`.
 
 ## Parameters
 
