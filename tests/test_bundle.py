@@ -21,6 +21,8 @@ Covers the 10 acceptance checks called out in the module brief:
  15. an EML generator that cannot import its own dependency is refused in
      one line on stderr with exit 1, not a traceback
  16. a generator that returns malformed XML is refused the same way
+ 17. --format reads txt, eml or both in any letter case, as the desktop's
+     free text box may send it
 
 Run with:
     python -m pytest scripts/../tests/test_bundle.py -v
@@ -385,6 +387,19 @@ class MetadataBundlerTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("metadata_bundler: no element found", err)
         self.assertFalse((self.out_dir / "points.csv.eml.xml").exists())
+
+    # ---- 17: the format value is read in any letter case -----------------
+    def test_17_format_accepts_any_letter_case(self) -> None:
+        code = bundle.main([
+            "--sidecar-dir", str(self.in_dir), "--output-dir", str(self.out_dir),
+            "--format", " Both ",
+        ])
+        self.assertEqual(code, 0)
+        self.assertTrue((self.out_dir / "points.csv.txt").exists())
+        self.assertTrue((self.out_dir / "points.csv.eml.xml").exists())
+        self.assertEqual(bundle._parse_args([
+            "--sidecar-dir", "s", "--output-dir", "o", "--format", "TXT",
+        ]).fmt, "txt")
 
 
 if __name__ == "__main__":

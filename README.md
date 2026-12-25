@@ -153,7 +153,7 @@ python scripts/bundle.py \
 - `--output-dir` (required, named): output directory; the bundler creates it if it does not exist.
 - `--contact` (default `LO`): contact identifier that the bundler prints in the text bundle. The bundler never prints an email unless you supply it.
 - `--notes` (default empty): free-form notes that the bundler appends beneath the Description section; the bundler omits the block entirely when empty.
-- `--format` (default `both`): `txt`, `eml`, or `both`.
+- `--format` (default `both`): `txt`, `eml`, or `both`, in any letter case.
 - `--csv-inspect` (flag, off by default): open the CSV that each sidecar references and compute statistics on the fly. When absent, the bundler uses `extra.stats` from the sidecar if present, otherwise it omits statistics.
 - `--purpose` (default empty): why the run exists; the bundler prints it at the start of its log. A UI run passes the form's Purpose here.
 - `--yes` (flag): accepted for the VICARIUS runner, which adds it to every UI launch; the bundler never asks for confirmation.

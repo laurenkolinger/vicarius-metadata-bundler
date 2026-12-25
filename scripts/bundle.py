@@ -366,6 +366,20 @@ def bundle_dir(
 # CLI
 # ---------------------------------------------------------------------------
 
+def _format_choice(value: str) -> str:
+    """Normalise a --format value before argparse checks it against the choices.
+
+    The desktop shows format as a free text box, so "Both" or " txt" may
+    arrive; both are read as the lowercase value with outer spaces removed.
+
+    Parameters:
+        value: the text given after --format.
+    Returns:
+        The value stripped and lowercased, for example "both".
+    """
+    return value.strip().lower()
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """The command-line parser.
 
@@ -395,8 +409,10 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--format",
         dest="fmt",
+        type=_format_choice,
         choices=("txt", "eml", "both"),
         default="both",
+        help="Files to write per sidecar: txt, eml or both, in any letter case (default: both).",
     )
     parser.add_argument(
         "--csv-inspect",

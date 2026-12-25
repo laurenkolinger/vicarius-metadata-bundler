@@ -57,25 +57,25 @@ parameters:
     type: "string"
     default: "LO"
     required: false
-    description: "Contact identifier printed in the plain-text bundle. Defaults to Lauren's initials; pass your own value to override. Never includes email unless explicitly supplied."
+    description: "Type the contact the Metadata Bundler prints at the foot of each text file; it starts on LO, Lauren's initials. An email address appears only when one is typed here."
 
   - name: "notes"
     type: "string"
     default: ""
     required: false
-    description: "Free-form user notes appended beneath the Description section. The entire block is omitted from the plain-text output when empty."
+    description: "Type any notes to print under the Description section of each text file. The Metadata Bundler leaves the notes block out when this is empty."
 
   - name: "format"
     type: "string"
     default: "both"
     required: false
-    description: "Which artifacts to emit per sidecar: txt | eml | both."
+    description: "Type txt for the plain-text summary, eml for the EML 2.2.0 XML, or both (the default) to choose what the Metadata Bundler writes for each sidecar; letter case does not matter. Any other word stops the run before a file is written."
 
   - name: "csv_inspect"
     type: "boolean"
     default: false
     required: false
-    description: "When true, open each sidecar's referenced data file on disk and compute categorical/numerical stats. When false, use sidecar extra.stats if present; else skip stats."
+    description: "Tick this to have the Metadata Bundler open the CSV file named in each sidecar, when it sits beside the sidecar, and print value counts and ranges for every column. Left unticked, the bundler prints the statistics stored in the sidecar, or none."
 
 # ------------------------------------------------------------------------------
 # RUNTIME REQUIREMENTS
